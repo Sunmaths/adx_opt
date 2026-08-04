@@ -1,0 +1,80 @@
+Warning message:
+In fread("dt_0620.csv", sep = "|") :
+  Detected 20 column names but the data has 21 columns (i.e. invalid file). Added 1 extra default column name for the first column which is guessed to be row names or an index. Use setnames() afterwards if this guess is not correct, or fix the file write command that created the file to create a valid file.
+
+── Step 1: 数据验证 ──────────────────────────────
+  dsp_bid ≈ dsp_bid_price 一致率: 98.53%  (n=2,368,597)
+  ssp_bid ≈ ssp_final_price 一致率: 81.60%  (n=2,368,597)
+  整体赢价率: 2.70%
+
+── Step 2: 输单原因分解 ──────────────────────────
+       loss_type    count   pct
+1:    B_竞争超价 84560441 99.0%
+2: A_DSP出价不足   824801  1.0%
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 185
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+  Saved → output_all/optimization_v4/01_actual_vs_opportunity_profit.png
+
+── Step 3: 赢价利润分析 ──────────────────────────
+  赢价记录: 2,368,597 条
+  平均 ADX 利润/次: 126.88
+  平均抽成率: 2.73%
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 185
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+  Saved → output_all/optimization_v4/02_win_profit_distribution.png
+
+── Step 4: ssp_bid 自然变动检验 ──────────────────
+  总流量段: 1227，变动充分（CV>0.15）: 1222
+
+── Step 5: 2D 需求曲面可视化（双方法对比）────────
+  使用核心数: 9
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 185
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+  Saved → output_all/optimization_v4/03_2d_demand_surface.png
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 185
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+  Saved → output_all/optimization_v4/04_2d_profit_curve.png
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 185
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+  Saved → output_all/optimization_v4/05b_method_comparison.png
+Error in get(lg_col) : first argument has length > 1
+Calls: [ -> [.data.table -> eval -> eval -> get
+Execution halted

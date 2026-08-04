@@ -1,0 +1,22 @@
+# IDE / session state
+.Rhistory
+.Rproj.user/
+
+# OS
+.DS_Store
+
+# Generated outputs
+output/
+output_all/
+Rplots.pdf
+report_temp*.html
+
+# Data / output CSV files
+*.csv
+
+# Generated evaluation directories
+*_dsp616/
+
+# Rendered reports
+*.html
+*.pdf

@@ -1,0 +1,93 @@
+发现 3 个数据文件: dt_0620.csv, dt_0621.csv, dt_0622.csv
+
+═══ 处理第 1 / 3 个文件: dt_0620.csv ═══
+  Reading dt_0620.csv ...
+  本文件有效记录数: 87,753,839
+
+═══ 处理第 2 / 3 个文件: dt_0621.csv ═══
+  Reading dt_0621.csv ...
+  本文件有效记录数: 86,476,177
+
+═══ 处理第 3 / 3 个文件: dt_0622.csv ═══
+  Reading dt_0622.csv ...
+  本文件有效记录数: 84,111,096
+
+── 合并跨天结果 ──────────────────────────────────
+  覆盖分级：
+   coverage_level n_seg  total_n
+1:       覆盖充分  1378 99910912
+2:       覆盖不足     6   111191
+3:       覆盖一般     1     1027
+
+── Step 1: Segment 覆盖度评估 ────────────────────
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+  Saved → output_all/verification_report/01_coverage_distribution.png
+
+── Step 2/3: 单调性与利润曲线分析 ────────────────
+  分析曲线数: 12996
+  单调下降曲线比例: NA%
+  内部最优曲线比例: 43.5%
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+  Saved → output_all/verification_report/03_monotonicity_distribution.png
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+  Saved → output_all/verification_report/04_optimal_position_distribution.png
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+  Saved → output_all/verification_report/05_optimal_vs_current.png
+
+── Step 4: Segment 异质性 ────────────────────────
+  内部最优 segment 数: 897
+  中位数跨 eff_bucket 变异系数: 101.56%
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+  Saved → output_all/verification_report/06_segment_heterogeneity.png
+
+── Step 5: 跨天稳定性 ────────────────────────────
+  可评估跨天最优价稳定性的 segment 数: 860
+  最优价跨天变异系数中位数: 78.34%
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+Failed to get face: /System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc, 180
+  Saved → output_all/verification_report/07_cross_day_stability.png
+  median ssp_bid 跨天变异系数中位数: 26.17%
+  win_rate 跨天变异系数中位数: 0.32%
+
+── Step 6: 验证结论汇总 ──────────────────────────
+                          指标  数值
+1:           有效 segment 总数  1385
+2:         覆盖充分 segment 数  1378
+3:         覆盖一般 segment 数     1
+4:         覆盖不足 segment 数     6
+5:              条件需求曲线数 12996
+6:            单调下降曲线比例   NA%
+7:            内部最优曲线比例 43.5%
+8: 可评估跨天稳定性 segment 数   860
+
+✅ 核心假设验证完毕 → output_all/verification_report
+
+建议阅读顺序：
+  1. 00_conclusion_summary.csv
+  2. 01_segment_coverage.csv
+  3. 03_curve_analysis.csv
+  4. 05_cross_day_stability.csv
+
+关键判断：
+  - 若'单调下降曲线比例' < 70%，说明存在严重混杂，不宜直接建模。
+  - 若'内部最优曲线比例' < 30%，说明历史 ssp_bid 覆盖不足，需要先探测。
+  - 若'最优价跨天变异系数中位数' > 30%，说明天粒度模型可能不够稳定。

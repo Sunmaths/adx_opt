@@ -1,0 +1,19 @@
+# 每日例行化 crontab 示例
+# 假设集群用户为 dolphinscheduler，远程工作目录 /home/dolphinscheduler/adx_opt_scheme
+#
+# 当前线上方案：Scheme 3 作为基线，Portfolio 0.03 作为正式生效表
+# 调度顺序：先跑 Scheme 3 生成基线，再跑 Portfolio 生成最终生产表并刷新线上
+
+# 1) 每天 20:00 运行 Scheme 3 例行（Hive 分区就绪后）
+#    默认 revenue_weight=0.1
+0 20 * * * cd /home/dolphinscheduler/adx_opt_scheme && bash run_scheme3_routine.sh 616 "$(date +\%Y\%m\%d)" 0.1 >> /home/dolphinscheduler/adx_opt_scheme/logs/scheme3_cron.log 2>&1
+
+# 2) 每天 20:30 运行 Portfolio 0.03 例行，覆盖线上 serving 表
+30 20 * * * cd /home/dolphinscheduler/adx_opt_scheme && mkdir -p logs && bash run_portfolio_routine.sh 616 "$(date +\%Y\%m\%d)" output_all/online_effect/portfolio_bid_bid_extrap3_eval_dsp616 0.03 >> /home/dolphinscheduler/adx_opt_scheme/logs/portfolio_cron.log 2>&1
+
+# 如需覆盖多个 dsp_id，可循环调用（示例：616 与 618）
+# 0 20 * * * cd /home/dolphinscheduler/adx_opt_scheme && for DSP in 616 618; do bash run_scheme3_routine.sh "$DSP" "$(date +\%Y\%m\%d)" 0.1 >> /home/dolphinscheduler/adx_opt_scheme/logs/scheme3_${DSP}_cron.log 2>&1; done
+# 30 20 * * * cd /home/dolphinscheduler/adx_opt_scheme && for DSP in 616 618; do bash run_portfolio_routine.sh "$DSP" "$(date +\%Y\%m\%d)" output_all/online_effect/portfolio_bid_bid_extrap3_eval_dsp616 0.03 >> /home/dolphinscheduler/adx_opt_scheme/logs/portfolio_${DSP}_cron.log 2>&1; done
+
+# Scheme 4d 已停止，如需回滚可取消下面注释：
+# 0 20 * * * cd /home/dolphinscheduler/adx_opt_scheme && bash run_scheme4d_routine.sh 616 >> /home/dolphinscheduler/adx_opt_scheme/logs/scheme4d_cron.log 2>&1

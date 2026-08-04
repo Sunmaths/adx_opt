@@ -1,0 +1,13 @@
+----------------------------------------------------------------
+Sat Jun 27 12:28:20 CST 2026:
+Booting Derby version The Apache Software Foundation - Apache Derby - 10.12.1.1 - (1704137): instance a816c00e-019f-0755-f20c-00004f43ede8 
+on database directory memory:/Users/Jeef/Documents/GitHub/adx_opt/databaseName=metastore_db with class loader org.apache.spark.sql.hive.client.IsolatedClientLoader$$anon$1@5027f90c 
+Loaded from file:/Users/Jeef/spark/spark-2.4.3-bin-hadoop2.7/jars/derby-10.12.1.1.jar
+java.vendor=Azul Systems, Inc.
+java.runtime.version=1.8.0_402-b06
+user.dir=/Users/Jeef/Documents/GitHub/adx_opt
+os.name=Mac OS X
+os.arch=aarch64
+os.version=26.5.1
+derby.system.home=null
+Database Class Loader started - derby.database.classpath=''
