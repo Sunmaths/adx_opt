@@ -214,6 +214,51 @@ scp output_all/optimization_v6_scheme3_dsp616/prod/20260802/lookup_table_v6_spar
 ssh dolphinscheduler@8.152.158.95 "bash /home/dolphinscheduler/adx_price/refresh.sh"
 ```
 
+### Portfolio v2c 跨 DSP 组合优化方案（2026-08-05 上线，当前线上方案）
+
+v2c 在 v2b 基础上解决“收入无法超过 control”的瓶颈：
+- **问题根因**：仅使用 dsp_id=616 的 control / treatment 两个价格点，观测区间里没有高于 control 的价格，导致优化器只能在 `[min(p0,p1), max(p0,p1)]` 凸包内搜索，收入上限就是 control。
+- **解决思路**：响应曲线拟合时**去掉 `dsp_id` 限制**，使用所有 dsp_id 在同一 segment 上的出价/赢价率数据，得到更完整的价格响应曲线；最终优化与生产投放仍只针对 `dsp_id=616`。
+
+**核心流程：**
+
+1. `query_cross_dsp_segment_effect.R` — 按 segment key（去掉 `dsp_id`）从 Hive 查询所有 dsp_id 的多天数据，输出每天 `segment_level_cross_dsp_YYYYMMDD.csv` 与 `segment_level_dsp616_YYYYMMDD.csv`。
+2. `build_response_points_cross_dsp.R` — 将跨 dsp 数据 pooling 为 `response_points.csv`，并用 dsp=616 的 control bucket 作为 `current_price.csv` 与 `segment_weights_616.csv`。
+3. `optimize_portfolio_v2c.R` — 在 segment key `c("os_label","pkg_name","hour_group","fandian_ratio","dsp_lo","dsp_hi")` 上，用 `n_req_616` 作为目标权重，拉格朗日对偶求解 `max revenue + lambda * profit`。
+   - OOS 评估不再把推荐价截断到 `[control, treatment]`，而是通过 `predict_at_price()` 在拟合的响应曲线上直接预测。
+   - 默认 `PROFIT_FLOOR=-450`、`SAFETY_BUFFER=0`、`N_GRID=41`。
+4. `make_prod_table_portfolio_v2c.R` — 把 v2c 的相对调价比例映射到当前线上基准表，输出标准格式的 minimal/full 生产表。
+   - **生产表必须包含 `dsp_id` 列**（作为第一列），与 Scheme 3 / v2b 的 serving 格式完全一致。
+5. `deploy_portfolio_v2c.sh` — 推送到 `/home/dolphinscheduler/adx_price/` 并刷新缓存。脚本已改为在集群节点上直接使用 `cp`，避免 `scp` 到外网 IP 的主机 key 问题。
+
+**每日例行：**
+
+```bash
+# 在集群上执行（注意：必须在 Linux 集群节点上跑，macOS date -d 不兼容）
+ssh dolphinscheduler@8.152.158.95 \
+    "cd /home/dolphinscheduler/adx_opt_scheme && bash run_portfolio_v2c_routine.sh 616 20260805 -450 0 41"
+```
+
+该脚本训练 `D-3 ~ D-1`，对第 `D` 天生成生产表并自动部署。
+
+**2026-08-05 部署验证结果：**
+
+| 检查项 | 结果 |
+|---|---|
+| 线上文件 | `/home/dolphinscheduler/adx_price/lookup_table_v6_spark_cluster_prod_minimal.csv` |
+| 部署时间 | 2026-08-05 02:02:49（refresh.sh 正常，时间差 0 秒） |
+| 行数 | 722（与上一版 v2b 0804 相同） |
+| 列数 | 8（`dsp_id, os_label, pkg_name, hour_group, fandian_ratio, dsp_lo, dsp_hi, recommended_ssp_bid`） |
+| 列名与旧表 | 完全一致 |
+| key 交集 | 722 / 722（100%） |
+| 同 key 价格变化 | 提价 424 条，降价 260 条，持平 38 条 |
+
+**重要教训：**
+
+- 跨 dsp 共享响应曲线是可行的，因为 segment 内其他 dsp 的出价覆盖了高于/低于 control 的价格区间；但必须在最终优化时把请求权重限制回 dsp=616，避免用其他 dsp 的收入/利润口径替代目标 dsp。
+- 生产表 minimal 格式必须保留 `dsp_id` 列，否则 serving 层会报格式错误。v2c 第一版生成时漏掉了该列，已修复并重新部署。
+- 当本地历史包含大文件（如 `output_all/optimization_v6/.cache/v6_data_cache.rds`）时，`git push` 容易超过 GitHub 2 GiB pack 上限；应确保这些文件不被跟踪（已在 `.gitignore` 中排除），必要时对历史做一次 `git reset --soft origin/main` 后重新提交当前工作树。
+
 ## Input data
 
 Pipe-delimited CSV:
@@ -424,6 +469,7 @@ Note: the win/loss column is now correctly spelled `label` in `dt_0620.csv`. Old
 - `output_all/optimization_v6_scheme4c_dsp<dsp_id>/` — results from `opt_v6_spark_cluster_scheme4c.R` + `make_prod_table_scheme4c.R`.
 - `output_all/optimization_v6_scheme4d_dsp<dsp_id>_sf100/` — results from `opt_v6_spark_cluster_scheme4d.R` + `make_prod_table_scheme4d_sf100.R`; Scheme 4d historical output.
 - `output_all/optimization_v6_portfolio_v2b_dsp<dsp_id>/` — results from `optimize_portfolio_v2b.R` + `make_prod_table_portfolio_v2b.R`; deployed on 2026-08-04 to fix the 0803 portfolio revenue crash.
+- `output_all/optimization_v6_portfolio_v2c_dsp<dsp_id>/` — results from `optimize_portfolio_v2c.R` + `make_prod_table_portfolio_v2c.R`; cross-dsp response curve portfolio, deployed on 2026-08-05 as the current online routine.
 - `output_all/optimization_v6_longterm_dsp<dsp_id>/` — results from `opt_v6_longterm_gbm.R` + `make_prod_table_longterm.R`.
 - `output_all/scheme_comparison/` — comparison summaries from `compare_schemes.R` and `compare_longterm.R`.
 - `output_all/verification_v6_spark/` — out-of-time validation of the Spark V6 lookup table (run `validate_v5_effect.R` with the Spark CSV path).
