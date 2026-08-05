@@ -26,10 +26,11 @@ OUTPUT_BASE <- if (length(args) >= 3) args[3] else {
 }
 
 # ── 可配置参数 ─────────────────────────────────────────────
-PROFIT_SAFETY_FACTOR <- 0.99
+PROFIT_SAFETY_FACTOR <- 1.00      # revenue 方案允许顶到盈亏平衡
 MIN_N_TRAIN          <- 30L
-CAP_MAX              <- 0.30
-ALPHA                <- 1.0    # 长期方案直接使用模型价，不混合当前价
+CAP_MAX              <- 0.30      # 相对当前价的最大变化
+ALPHA                <- 1.0       # 长期方案直接使用模型价，不混合当前价
+mono_keys            <- c("os_label", "pkg_name", "hour_group", "fandian_ratio")
 
 # ── 输出路径 ───────────────────────────────────────────────
 OUTPUT_DIR <- file.path(OUTPUT_BASE, "prod", TARGET_DATE)
@@ -67,8 +68,21 @@ lt[, recommended_ssp_bid := pmin(
   pmax(recommended_ssp_bid, current_ssp_bid * (1 - max_change_ratio)),
   current_ssp_bid * (1 + max_change_ratio)
 )]
+
+# ── 跨 dsp_tier 单调性后处理 ──────────────────────────────────
+lt[, order_idx := .I]
+setorder(lt, os_label, pkg_name, hour_group, fandian_ratio, dsp_lo)
+lt[, recommended_ssp_bid := cummax(recommended_ssp_bid), by = mono_keys]
+setorder(lt, order_idx)
+lt[, order_idx := NULL]
+
 lt[, recommended_ssp_bid := round(recommended_ssp_bid, 1)]
 lt[, model_ssp_bid := round(model_ssp_bid, 1)]
+lt[, direction := fcase(
+  recommended_ssp_bid > current_ssp_bid + 1e-6, "raise",
+  recommended_ssp_bid < current_ssp_bid - 1e-6, "lower",
+  default = "same"
+)]
 
 # ── 过滤 ───────────────────────────────────────────────────
 lt_prod <- lt[
@@ -118,3 +132,21 @@ out_minimal <- lt_prod[, .(
 )]
 fwrite(out_minimal, OUTPUT_MINIMAL_CSV, row.names = FALSE)
 message(sprintf("Minimal production table written to: %s", OUTPUT_MINIMAL_CSV))
+
+# ── 汇总 ─────────────────────────────────────────────────────
+summary_dt <- lt[, .(
+  n_segments = .N,
+  n_matched = sum(!is.na(recommended_ssp_bid)),
+  total_current_price = sum(current_ssp_bid, na.rm = TRUE),
+  total_rec_price = sum(recommended_ssp_bid, na.rm = TRUE),
+  avg_current_price = mean(current_ssp_bid, na.rm = TRUE),
+  avg_rec_price = mean(recommended_ssp_bid, na.rm = TRUE),
+  avg_price_ratio = weighted.mean(recommended_ssp_bid / pmax(current_ssp_bid, 1), current_ssp_bid, na.rm = TRUE),
+  n_raise = sum(direction == "raise"),
+  n_lower = sum(direction == "lower"),
+  n_same  = sum(direction == "same")
+)]
+fwrite(summary_dt, file.path(OUTPUT_DIR, "prod_summary.csv"))
+message("\n=== 生产表汇总 ===")
+print(summary_dt, row.names = FALSE)
+message("\n✅ 完成")
