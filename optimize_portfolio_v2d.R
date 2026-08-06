@@ -74,12 +74,12 @@ if (length(missing) > 0) {
                paste(missing, collapse = ", ")))
 }
 
-# 过滤有效 segment：control 必须有正赢价率、有效收入，且高于成本
+# 过滤有效 segment：control 必须有正赢价率、有效收入（不再要求当前价一定盈利，
+# 以便对当前亏损的 segment 也能尝试降低亏损或提升收入）
 seg_meta <- current_dt[
   !is.na(p_current) & p_current > 0 &
   !is.na(wr_616) & wr_616 > 0 &
-  !is.na(eff_rev_616) & is.finite(eff_rev_616) &
-  eff_rev_616 > p_current,
+  !is.na(eff_rev_616) & is.finite(eff_rev_616),
   c(..seg_cols, "p_current", "wr_616", "eff_rev_616",
     "profit_per_req_final_final_616", "n_req_616")
 ]
