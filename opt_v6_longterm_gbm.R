@@ -468,24 +468,27 @@ if (OBJECTIVE == "profit") {
          ssp = ssp, pw = pw, prof = prof, rev = rev)
   }
 
-  # 二分搜索 lambda
-  lambda_lo <- 0.0
+  # 二分搜索 lambda（允许负数）：找满足利润 floor 的最小 lambda，即最大收入
+  lambda_lo <- -100.0
   lambda_hi <- 100.0
-  m0 <- metrics_at_lambda(0)
-  mhi <- metrics_at_lambda(lambda_hi)
+  m_lo <- metrics_at_lambda(lambda_lo)
+  m_hi <- metrics_at_lambda(lambda_hi)
 
-  if (m0$total_profit >= profit_floor_value) {
-    opt_lambda <- 0
-    opt_res <- m0
-    message(sprintf("  lambda=0 已满足利润 floor (floor=%.2f, profit=%.2f), 直接最大化收入",
-                    profit_floor_value, m0$total_profit))
-  } else if (mhi$total_profit < profit_floor_value) {
+  if (m_lo$total_profit >= profit_floor_value) {
+    # 即使 lambda 取到最负，利润仍高于 floor，直接用最负 lambda（收入最大）
+    opt_lambda <- lambda_lo
+    opt_res <- m_lo
+    message(sprintf("  即使 lambda=%.1f 利润仍高于 floor (floor=%.2f, profit=%.2f)，使用最负 lambda 最大化收入",
+                    lambda_lo, profit_floor_value, m_lo$total_profit))
+  } else if (m_hi$total_profit < profit_floor_value) {
+    # 即使 lambda 取到最正，利润仍低于 floor，使用最大 lambda（利润最大）
     opt_lambda <- lambda_hi
-    opt_res <- mhi
+    opt_res <- m_hi
     message(sprintf("  警告：即使 lambda=%.1f 利润仍低于 floor，使用最大 lambda (profit=%.2f)",
-                    lambda_hi, mhi$total_profit))
+                    lambda_hi, m_hi$total_profit))
   } else {
-    for (iter in 1:30) {
+    # 找最小 lambda 使得 total_profit >= floor（收入最大）
+    for (iter in 1:50) {
       lambda_mid <- (lambda_lo + lambda_hi) / 2
       m_mid <- metrics_at_lambda(lambda_mid)
       if (m_mid$total_profit >= profit_floor_value) {
@@ -494,7 +497,7 @@ if (OBJECTIVE == "profit") {
         lambda_lo <- lambda_mid
       }
     }
-    opt_lambda <- (lambda_lo + lambda_hi) / 2
+    opt_lambda <- lambda_hi
     opt_res <- metrics_at_lambda(opt_lambda)
     message(sprintf("  对偶 lambda = %.4f, floor=%.2f, profit=%.2f, revenue=%.2f",
                     opt_lambda, profit_floor_value, opt_res$total_profit, opt_res$total_revenue))

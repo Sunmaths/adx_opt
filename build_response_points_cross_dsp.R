@@ -22,7 +22,9 @@ TARGET_DSP_ID <- if (length(args) >= 1) as.integer(args[1]) else 616L
 DATES_STR <- if (length(args) >= 2) args[2] else "20260728,20260731,20260801"
 DATES <- trimws(strsplit(DATES_STR, ",")[[1]])
 
-SEG_DIR <- file.path("output_all/online_effect", paste0("segment_cross_dsp_", paste(DATES, collapse = "_"), "_dsp", TARGET_DSP_ID))
+SEG_DIR <- if (length(args) >= 3) args[3] else {
+  file.path("output_all/online_effect", paste0("segment_cross_dsp_", paste(DATES, collapse = "_"), "_dsp", TARGET_DSP_ID))
+}
 
 OUTPUT_DIR <- file.path("output_all/online_effect", paste0("response_points_cross_dsp_", paste(DATES, collapse = "_"), "_dsp", TARGET_DSP_ID))
 dir.create(OUTPUT_DIR, showWarnings = FALSE, recursive = TRUE)
@@ -82,7 +84,14 @@ for (d in DATES) {
   for (col in num_key_cols) dt[, (col) := as.numeric(get(col))]
 
   dt[, price := avg_ssp_bid]
-  current_list[[d]] <- dt[, c(..seg_cols, "price", "requests")]
+  dt[, win_rate := ifelse(requests > 0, wins / requests, 0)]
+  dt[, profit_per_req_bid_bid := ifelse(requests > 0, profit_bid_bid / requests, 0)]
+  dt[, revenue_per_req_bid_bid := ifelse(requests > 0, revenue_bid_bid / requests, 0)]
+  dt[, profit_per_req_final_final := ifelse(requests > 0, profit_final_final / requests, 0)]
+  dt[, revenue_per_req_final_final := ifelse(requests > 0, revenue_final_final / requests, 0)]
+  current_list[[d]] <- dt[, c(..seg_cols, "price", "requests", "win_rate",
+                              "profit_per_req_bid_bid", "revenue_per_req_bid_bid",
+                              "profit_per_req_final_final", "revenue_per_req_final_final")]
 }
 
 current_dt <- rbindlist(current_list, use.names = TRUE, fill = TRUE)
@@ -91,6 +100,13 @@ if (nrow(current_dt) == 0) stop("没有读取到目标 dsp 的当前价")
 current_price_dt <- current_dt[,
   .(
     p_current = weighted.mean(price, requests, na.rm = TRUE),
+    wr_616 = weighted.mean(win_rate, requests, na.rm = TRUE),
+    rev_per_req_bid_bid_616 = weighted.mean(revenue_per_req_bid_bid, requests, na.rm = TRUE),
+    profit_per_req_bid_bid_616 = weighted.mean(profit_per_req_bid_bid, requests, na.rm = TRUE),
+    rev_per_req_final_final_616 = weighted.mean(revenue_per_req_final_final, requests, na.rm = TRUE),
+    profit_per_req_final_final_616 = weighted.mean(profit_per_req_final_final, requests, na.rm = TRUE),
+    eff_rev_616 = weighted.mean(revenue_per_req_final_final, requests, na.rm = TRUE) /
+                  pmax(weighted.mean(win_rate, requests, na.rm = TRUE), 1e-12),
     n_req_616 = sum(requests, na.rm = TRUE)
   ),
   by = seg_cols
