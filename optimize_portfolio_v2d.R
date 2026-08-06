@@ -16,13 +16,15 @@
 #
 #  用法：
 #    Rscript optimize_portfolio_v2d.R \
-#      [response_points_dir] [test_segment_level_csv] [safety_buffer] [n_grid]
+#      [response_points_dir] [test_segment_level_csv] [safety_buffer] [n_grid] [allow_lower] [max_rel_raise]
 #
 #  参数：
 #    response_points_dir : 默认 output_all/online_effect/response_points_cross_dsp_...
 #    test_csv            : 默认 output_all/online_effect/segment_cross_dsp_.../segment_level_dsp616_*.csv
 #    safety_buffer       : 默认 100
 #    n_grid              : 默认 101
+#    allow_lower         : 默认 1。0 表示推荐价不低于当前 control 价，用于把利润换成收入。
+#    max_rel_raise       : 默认 0.3。相对当前价最大提价比例。
 # ============================================================
 
 library(data.table)
@@ -36,6 +38,8 @@ TEST_PATH   <- if (length(args) >= 2) args[2] else {
 }
 SAFETY_BUFFER <- if (length(args) >= 3) as.numeric(args[3]) else 100
 N_GRID        <- if (length(args) >= 4) as.integer(args[4]) else 101L
+ALLOW_LOWER   <- if (length(args) >= 5) as.logical(as.integer(args[5])) else TRUE
+MAX_REL_RAISE <- if (length(args) >= 6) as.numeric(args[6]) else 0.30
 
 METRIC <- "final_final"
 PROFIT_SAFETY_FACTOR <- 0.99
@@ -50,6 +54,8 @@ OUTPUT_DIR <- file.path(
   paste0("portfolio_v2d_", METRIC,
          "_sb", SAFETY_BUFFER,
          "_g", N_GRID,
+         "_lower", as.integer(ALLOW_LOWER),
+         "_raise", as.integer(round(MAX_REL_RAISE * 100)),
          "_dsp", DSP_ID)
 )
 dir.create(OUTPUT_DIR, showWarnings = FALSE, recursive = TRUE)
@@ -149,10 +155,16 @@ for (i in seq_len(N)) {
 
   p_lo <- seg_meta[i, p_lo]
   p_hi_obs <- seg_meta[i, p_hi]
-  p_max <- min(eff * PROFIT_SAFETY_FACTOR, p_hi_obs * 2)  # 上界：盈亏平衡附近，但不超过 2*p_hi
-  if (p_max <= p_lo) p_max <- p_hi_obs
 
-  pg <- seq(p_lo, p_max, length.out = N_GRID)
+  # 搜索区间：
+  # - 下界：如果 allow_lower，用观测凸包下界；否则不低于当前 control 价。
+  # - 上界：不超过盈亏平衡价、不超过 2 倍观测最高价、不超过当前价*(1+MAX_REL_RAISE)。
+  p_min <- if (ALLOW_LOWER) p_lo else pc
+  p_max <- min(eff * PROFIT_SAFETY_FACTOR, p_hi_obs * 2, pc * (1 + MAX_REL_RAISE))
+  if (p_max < p_min) p_max <- p_hi_obs
+  if (p_max < p_min) p_max <- p_min
+
+  pg <- seq(p_min, p_max, length.out = N_GRID)
   wr_model <- predict_curve(curve, pg)
   wr_model <- pmin(pmax(wr_model, 0), 1)
 
