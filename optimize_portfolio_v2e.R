@@ -64,15 +64,17 @@ if (length(missing) > 0) {
                paste(missing, collapse = ", ")))
 }
 
+# 过滤有效 segment：只要有正当前价和正请求量即可。
+# wr_616 == 0 或 eff_rev_616 极小的 segment 不丢弃，改为后续用未校准的全局曲线。
 seg_meta <- current_dt[
   !is.na(p_current) & p_current > 0 &
-  !is.na(wr_616) & wr_616 > 0 &
-  !is.na(eff_rev_616) & is.finite(eff_rev_616) &
-  eff_rev_616 > 0,
+  !is.na(n_req_616) & n_req_616 > 0,
   c(..seg_cols, "p_current", "wr_616", "eff_rev_616",
     "profit_per_req_final_final_616", "n_req_616")
 ]
-seg_meta <- seg_meta[!is.na(n_req_616) & n_req_616 > 0]
+# 给 eff_rev_616 一个极小正 floor，避免后面除零/零价
+seg_meta[, eff_rev_616 := pmax(eff_rev_616, 1e-12, na.rm = TRUE)]
+seg_meta[, calibrated := wr_616 > 0]
 if (nrow(seg_meta) == 0) stop("没有可用于目标 dsp 的有效 segment")
 
 # ── 用跨 DSP 数据拟合全局归一化响应曲线 ───────────────────────
@@ -124,7 +126,8 @@ for (i in seq_len(N)) {
   if (is.na(wr_global_at_current) || wr_global_at_current <= 0) {
     wr_global_at_current <- mean(global_wr2, na.rm = TRUE)
   }
-  scale <- wr_c / wr_global_at_current
+  # 如果 control 赢价率为 0 或缺失，不丢弃，改用未校准的全局曲线
+  scale <- if (wr_c > 0) wr_c / wr_global_at_current else 1.0
 
   r_grid <- seq(0, PROFIT_SAFETY_FACTOR, length.out = N_GRID)
   pg <- r_grid * eff
@@ -198,6 +201,13 @@ seg_meta[, rec_profit     := opt_res[, "rec_profit"]]
 seg_meta[, row_id := .I]
 seg_meta[, seg_id := .I]
 seg_meta[, rec_price_final := rec_price]
+
+# ── 全局最优 price ratio（v2e 连续曲线生产表使用）────────────
+seg_meta[, price_ratio_opt := rec_price_final / eff_rev_616]
+OPTIMAL_PRICE_RATIO <- seg_meta[, weighted.mean(price_ratio_opt, n_req_616, na.rm = TRUE)]
+fwrite(data.table(optimal_price_ratio = OPTIMAL_PRICE_RATIO, best_lambda = best_lambda),
+       file.path(OUTPUT_DIR, "optimal_price_ratio.csv"))
+message(sprintf("全局最优 price_ratio: %.6f (lambda=%.6f)", OPTIMAL_PRICE_RATIO, best_lambda))
 
 # ── 跨 tier 单调性后处理 ──────────────────────────────────────
 setorder(seg_meta, os_label, pkg_name, hour_group, fandian_ratio, dsp_lo)
@@ -273,8 +283,8 @@ seg_meta[, direction_vs_current := ifelse(rec_price_final < p_current - EPS, "lo
                                            ifelse(rec_price_final > p_current + EPS, "raise", "same"))]
 
 out_cols <- c(seg_cols, "seg_id", "n_req_616", "p_current", "eff_rev_616",
-              "rec_price", "rec_price_final", "price_ratio_to_current",
-              "wr_616", "rec_win_rate_final",
+              "rec_price", "rec_price_final", "price_ratio_opt", "price_ratio_to_current",
+              "wr_616", "rec_win_rate_final", "calibrated",
               "rec_revenue_per_req_final", "rec_profit_per_req_final",
               "rec_total_revenue_final", "rec_total_profit_final",
               "direction_vs_current", "best_lambda")
@@ -310,7 +320,7 @@ train_summary <- data.table(
 train_summary[, profit_per_req := total_profit / total_requests]
 train_summary[, revenue_per_req := total_revenue / total_requests]
 train_summary[, revenue_change_vs_current := total_revenue / train_summary[scenario == "current price", total_revenue] - 1]
-train_summary[, profit_change_vs_current := total_profit - train_summary[scenario == "current price", total_profit]
+train_summary[, profit_change_vs_current := total_profit - train_summary[scenario == "current price", total_profit]]
 
 fwrite(train_summary, file.path(OUTPUT_DIR, "portfolio_train_summary.csv"))
 
