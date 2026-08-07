@@ -133,6 +133,26 @@ setorder(out, base_order_idx)
 out[, base_order_idx := NULL]
 out[, base_len := NULL]
 
+# ── 补齐 tier 区间：把 gap 和两端包住，避免 dsp_bid 找不到 tier 而 fallback ──
+extend_tiers_full_range <- function(dt, seg_keys, max_dsp_bid = 999999) {
+  dt <- copy(dt)
+  for (col in c("dsp_lo", "dsp_hi")) dt[, (col) := as.numeric(get(col))]
+  setorderv(dt, c(seg_keys, "dsp_lo"))
+  # 用下一行的 dsp_lo 填补当前行的 dsp_hi 后面的 gap
+  dt[, next_lo := shift(dsp_lo, type = "lead"), by = seg_keys]
+  dt[!is.na(next_lo) & next_lo > dsp_hi + 1, dsp_hi := next_lo - 1]
+  # 第一行向下扩展到 0
+  dt[, first_lo := min(dsp_lo), by = seg_keys]
+  dt[dsp_lo == first_lo, dsp_lo := 0]
+  # 最后一行向上扩展到大数
+  dt[, is_last := (.I == max(.I)), by = seg_keys]
+  dt[is_last == TRUE, dsp_hi := max_dsp_bid]
+  dt[, c("next_lo", "first_lo", "is_last") := NULL]
+  dt
+}
+
+out <- extend_tiers_full_range(out, mono_keys)
+
 # ── 输出 minimal 生产表 ──────────────────────────────────────
 out_minimal <- out[, c("dsp_id", ..seg_cols, "recommended_ssp_bid")]
 out_minimal[, dsp_id := as.integer(DSP_ID)]
