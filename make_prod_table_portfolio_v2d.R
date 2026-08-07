@@ -134,21 +134,95 @@ out[, base_order_idx := NULL]
 out[, base_len := NULL]
 
 # ── 补齐 tier 区间：把 gap 和两端包住，避免 dsp_bid 找不到 tier 而 fallback ──
+# 对 baseline 原本没有覆盖到的 dsp_bid 区间，用 baseline 价（而不是 v2d 优化价）
+# 填充，避免低价区被 v2d 高价 extrapolate 导致线上 profit cap 大面积命中。
 extend_tiers_full_range <- function(dt, seg_keys, max_dsp_bid = 999999) {
   dt <- copy(dt)
   for (col in c("dsp_lo", "dsp_hi")) dt[, (col) := as.numeric(get(col))]
   setorderv(dt, c(seg_keys, "dsp_lo"))
-  # 用下一行的 dsp_lo 填补当前行的 dsp_hi 后面的 gap
-  dt[, next_lo := shift(dsp_lo, type = "lead"), by = seg_keys]
-  dt[!is.na(next_lo) & next_lo > dsp_hi + 1, dsp_hi := next_lo - 1]
-  # 第一行向下扩展到 0
-  dt[, first_lo := min(dsp_lo), by = seg_keys]
-  dt[dsp_lo == first_lo, dsp_lo := 0]
-  # 最后一行向上扩展到大数
-  dt[, is_last := (.I == max(.I)), by = seg_keys]
-  dt[is_last == TRUE, dsp_hi := max_dsp_bid]
-  dt[, c("next_lo", "first_lo", "is_last") := NULL]
-  dt
+
+  extend_one_seg <- function(g) {
+    g <- copy(g)
+    if (nrow(g) == 0) return(g)
+    g[, is_new := FALSE]
+    rows <- list(g)
+
+    # 1. 低价区扩展：0 ~ 第一行 dsp_lo - 1，用第一行 baseline 价
+    first_lo <- g[1, dsp_lo]
+    if (first_lo > 0) {
+      low <- copy(g[1])
+      low[, `:=`(
+        dsp_lo = 0,
+        dsp_hi = first_lo - 1,
+        recommended_ssp_bid = base_price,
+        recommended_ssp_bid_raw = base_price,
+        source = "extended_low",
+        has_overlap = FALSE,
+        is_capped = FALSE,
+        rec_price_mapped = NA_real_,
+        overlap_total = 0,
+        overlap_ratio = 0,
+        is_new = TRUE
+      )]
+      rows[[length(rows) + 1]] <- low
+    }
+
+    # 2. 中间 gap：上一行 dsp_hi + 1 ~ 下一行 dsp_lo - 1，用上一行 baseline 价
+    g[, next_lo := shift(dsp_lo, type = "lead")]
+    gap_idx <- which(!is.na(g$next_lo) & g$next_lo > g$dsp_hi + 1)
+    if (length(gap_idx) > 0) {
+      gap <- copy(g[gap_idx])
+      gap[, `:=`(
+        dsp_lo = dsp_hi + 1,
+        dsp_hi = next_lo - 1,
+        recommended_ssp_bid = base_price,
+        recommended_ssp_bid_raw = base_price,
+        source = "extended_gap",
+        has_overlap = FALSE,
+        is_capped = FALSE,
+        rec_price_mapped = NA_real_,
+        overlap_total = 0,
+        overlap_ratio = 0,
+        is_new = TRUE
+      )]
+      gap[, next_lo := NULL]
+      rows[[length(rows) + 1]] <- gap
+    }
+
+    # 3. 高价区扩展：最后一行 dsp_hi + 1 ~ max_dsp_bid，用最后一行 baseline 价
+    last_hi <- g[.N, dsp_hi]
+    if (last_hi < max_dsp_bid) {
+      high <- copy(g[.N])
+      high[, `:=`(
+        dsp_lo = last_hi + 1,
+        dsp_hi = max_dsp_bid,
+        recommended_ssp_bid = base_price,
+        recommended_ssp_bid_raw = base_price,
+        source = "extended_high",
+        has_overlap = FALSE,
+        is_capped = FALSE,
+        rec_price_mapped = NA_real_,
+        overlap_total = 0,
+        overlap_ratio = 0,
+        is_new = TRUE
+      )]
+      rows[[length(rows) + 1]] <- high
+    }
+
+    res <- rbindlist(rows, use.names = TRUE, fill = TRUE)
+    res[, next_lo := NULL]
+    res
+  }
+
+  parts <- lapply(split(dt, by = seg_keys, keep.by = TRUE), extend_one_seg)
+  res <- rbindlist(parts, use.names = TRUE, fill = TRUE)
+
+  # 重新做跨 tier 单调性（扩展行可能破坏单调性）
+  setorderv(res, c(seg_keys, "dsp_lo"))
+  res[, recommended_ssp_bid := cummax(recommended_ssp_bid), by = seg_keys]
+  res[, recommended_ssp_bid_raw := recommended_ssp_bid]
+  res[, is_new := NULL]
+  res
 }
 
 out <- extend_tiers_full_range(out, mono_keys)
