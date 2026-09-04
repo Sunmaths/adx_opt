@@ -18,6 +18,11 @@ scp opt_v6_spark_cluster_scheme1.R make_prod_table_scheme1.R \
     opt_v6_spark_cluster_scheme4c.R make_prod_table_scheme4c.R \
     opt_v6_spark_cluster_scheme4d.R make_prod_table_scheme4d.R make_prod_table_scheme4d_sf100.R \
     opt_v6_longterm_gbm.R make_prod_table_longterm.R \
+    query_hive_coverage.R query_skeleton_raw.R build_segment_keys_bid_shading.R \
+    opt_v6_bid_shading.R make_prod_table_bid_shading.R evaluate_bid_shading_oos.R \
+    analyze_ssp_coverage.R fit_observational_cdf.R make_prod_table_observational_pdf.R \
+    evaluate_observational_oos.R build_online_policy.R simulate_online_policy.R \
+    run_bid_shading_routine.sh deploy_bid_shading.sh rollback_bid_shading.sh monitor_online_bid_shading.sh \
     build_train_test_tradeoff.R optimize_portfolio_eval.R make_prod_table_portfolio.R \
     evaluate_portfolio_vs_control.R evaluate_portfolio_experiment.R \
     run_portfolio_routine.sh run_portfolio_experiment.sh \

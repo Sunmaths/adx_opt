@@ -135,7 +135,8 @@ load_day_online <- function(date_val) {
       CAST(r.predict_fallback_reason AS INT) AS predict_fallback_reason,
       CASE
         WHEN CAST(r.predict_fallback_reason AS INT) = 0 THEN 'control'
-        ELSE 'treatment'
+        WHEN CAST(r.predict_fallback_reason AS INT) = 1 THEN 'treatment'
+        ELSE 'fallback'
       END AS group_name,
       CAST(r.predict_fallback_reason AS STRING) AS fallback_reason,
       CASE WHEN i.logtype IS NULL THEN 0 ELSE 1 END AS win,
